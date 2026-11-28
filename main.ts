@@ -8,7 +8,7 @@
 //
 // Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output; with no
 // variable set it writes to /output, the grader's directory.
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-frontend.ts";
@@ -23,8 +23,13 @@ if (!existsSync(appDir)) throw new Error("main.ts: app/ is missing from the repo
 if (!existsSync(shotsDir)) throw new Error("main.ts: screenshots/ is missing from the repository");
 
 // Start from a clean output directory so a stale file can never leak in.
-rmSync(outputDir, { recursive: true, force: true });
+// Never remove outputDir itself: in the grader it is a mount point, and
+// removing a mount point fails with EBUSY ("Device or resource busy").
+// Empty its contents instead, then it is safe to write into it.
 mkdirSync(outputDir, { recursive: true });
+for (const entry of readdirSync(outputDir)) {
+  rmSync(join(outputDir, entry), { recursive: true, force: true });
+}
 
 cpSync(appDir, join(outputDir, "app"), { recursive: true });
 cpSync(shotsDir, join(outputDir, "screenshots"), { recursive: true });
